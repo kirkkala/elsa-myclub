@@ -66,12 +66,12 @@ const mockDownloadEnvironment = () => {
   const originalCreateElement = document.createElement.bind(document)
   const originalAppendChild = document.body.appendChild.bind(document.body)
 
-  document.createElement = vi.fn().mockReturnValue({
-    href: "",
-    download: "",
-    click: mockClick,
-    remove: vi.fn(),
-  }) as typeof document.createElement
+  // Only the download link is faked; React still needs real elements to render
+  document.createElement = vi.fn((tagName: string) =>
+    tagName === "a"
+      ? { href: "", download: "", click: mockClick, remove: vi.fn() }
+      : originalCreateElement(tagName)
+  ) as typeof document.createElement
   document.body.appendChild = vi.fn() as typeof document.body.appendChild
 
   return {
@@ -371,6 +371,26 @@ describe("UploadForm", () => {
 
     // Restore DOM methods
     downloadMock.restore()
+  })
+
+  it("thanks the team manager after a successful download", async () => {
+    render(<UploadForm />)
+    await dropFilesAndWaitForPreview([createMockExcelFile()])
+    expect(screen.queryByText(/kiitos, että teet tätä/i)).not.toBeInTheDocument()
+
+    mockFetch().mockResolvedValueOnce({ ok: true, blob: () => Promise.resolve(new Blob(["x"])) })
+    const downloadMock = mockDownloadEnvironment()
+    fireEvent.click(screen.getByRole("button", { name: DOWNLOAD_BUTTON_TEXT }))
+
+    expect(await screen.findByText(/kiitos, että teet tätä/i)).toBeInTheDocument()
+    expect(screen.getByText(/^1 tapahtuma valmiina/)).toBeInTheDocument()
+    downloadMock.restore()
+
+    // A new set of files starts over
+    dropFiles([createMockExcelFile("another.xlsx")])
+    await waitFor(() => {
+      expect(screen.queryByText(/kiitos, että teet tätä/i)).not.toBeInTheDocument()
+    })
   })
 
   it("handles download API error", async () => {

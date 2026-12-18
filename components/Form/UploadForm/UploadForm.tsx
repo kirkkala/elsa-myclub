@@ -25,6 +25,7 @@ import { API_CONNECTION_FAILED, API_CONVERSION_FAILED, API_FILE_MISSING } from "
 import type { MyClubExcelRow } from "@/utils/excel"
 
 import groupsData from "../../../config/groups.json"
+import JojoThanks from "../../JojoThanks/JojoThanks"
 import Preview from "../../Preview/Preview"
 import Button from "../Button/Button"
 import FileUpload from "../FileUpload/FileUpload"
@@ -79,6 +80,8 @@ export default function UploadForm() {
   // Failure of something other than the preview: the download or the demo file
   const [actionError, setActionError] = useState("")
   const [downloading, setDownloading] = useState(false)
+  // Successful downloads of the current files; each one earns a fresh thank-you
+  const [downloadCount, setDownloadCount] = useState(0)
   const [isDemoMode, setIsDemoMode] = useState(false)
   const [demoDialogOpen, setDemoDialogOpen] = useState(false)
   // The preview request in flight, so a newer one (or clearing the files) can cancel it
@@ -149,11 +152,13 @@ export default function UploadForm() {
     previewRequest.current?.abort()
     setPreview({ status: "idle" })
     setActionError("")
+    setDownloadCount(0)
   }
 
   const handleFilesChange = (files: File[]): void => {
     setFormValues((prev) => ({ ...prev, files }))
     setIsDemoMode(false)
+    setDownloadCount(0)
 
     if (files.length > 0) {
       void fetchPreview(files, formValues)
@@ -167,6 +172,8 @@ export default function UploadForm() {
     (value: string): void => {
       const values = { ...formValues, [name]: value }
       setFormValues(values)
+      // The downloaded file no longer matches the settings
+      setDownloadCount(0)
 
       if (values.files.length > 0) {
         void fetchPreview(values.files, values, previewData)
@@ -235,6 +242,7 @@ export default function UploadForm() {
       a.click()
       window.URL.revokeObjectURL(url)
       a.remove()
+      setDownloadCount((count) => count + 1)
     } catch {
       // fetch itself failed, e.g. no network connection
       setActionError(API_CONNECTION_FAILED)
@@ -469,6 +477,10 @@ export default function UploadForm() {
               {downloading ? "Käsitellään..." : "Lataa Excel"}
             </Button>
           </Box>
+
+          {downloadCount > 0 && !error && (
+            <JojoThanks key={downloadCount} eventCount={previewData.length} />
+          )}
         </>
       )}
     </Box>
