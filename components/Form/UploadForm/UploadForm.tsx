@@ -84,11 +84,14 @@ export default function UploadForm() {
   // The preview request in flight, so a newer one (or clearing the files) can cancel it
   const previewRequest = useRef<AbortController | null>(null)
 
-  const currentYear = new Date().getFullYear()
+  const today = new Date()
+  const currentYear = today.getFullYear()
+  // In December the upcoming games are almost all next spring's, so default to next year
+  const defaultYear = today.getMonth() === 11 ? currentYear + 1 : currentYear
 
   const [formValues, setFormValues] = useState<FormValues>({
     files: [],
-    year: String(currentYear),
+    year: String(defaultYear),
     duration: "90",
     meetingTime: "0",
     group: "",
@@ -380,7 +383,7 @@ export default function UploadForm() {
           <SelectField
             id="year"
             label="2. Vuosi"
-            description="Valitse vuosi, eLSA:n tiedostossa ei ole vuotta päivämäärien yhteydessä."
+            description="Valitse vuosi ja tarkista esikatselussa, että otteluiden vuosi on oikein. eLSA:n tiedostossa ei ole vuotta päivämäärien yhteydessä joten tämä tulee asettaa käsin."
             Icon={CalendarMonthIcon}
             options={[{ value: String(currentYear) }, { value: String(currentYear + 1) }]}
             value={formValues.year}

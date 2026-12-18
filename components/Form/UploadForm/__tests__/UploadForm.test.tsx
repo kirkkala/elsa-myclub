@@ -240,14 +240,41 @@ describe("UploadForm", () => {
     // Open a dropdown and change value
     fireEvent.mouseDown(comboboxes[1]) // Year dropdown
 
-    // Find and click an option
+    // Find and click the year that is not selected by default (next year, or this year in December)
     const listbox = within(screen.getByRole("listbox"))
-    const nextYearOption = listbox.getByText(String(new Date().getFullYear() + 1))
-    fireEvent.click(nextYearOption)
+    const today = new Date()
+    const otherYear = today.getFullYear() + (today.getMonth() === 11 ? 0 : 1)
+    fireEvent.click(listbox.getByText(String(otherYear)))
 
     // Verify that the preview API was called
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalled()
+    })
+  })
+
+  describe("default year", () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const previewedYear = async (today: Date) => {
+      vi.useFakeTimers({ toFake: ["Date"] })
+      vi.setSystemTime(today)
+      mockFetch().mockClear()
+
+      render(<UploadForm />)
+      await dropFilesAndWaitForPreview([createMockExcelFile()])
+
+      const [, init] = mockFetch().mock.calls[0] as [string, { body: FormData }]
+      return init.body.get("year")
+    }
+
+    it("is the current year for most of the year", async () => {
+      expect(await previewedYear(new Date(2026, 10, 30))).toBe("2026")
+    })
+
+    it("is the next year in December, when the upcoming games are next spring's", async () => {
+      expect(await previewedYear(new Date(2026, 11, 1))).toBe("2027")
     })
   })
 
