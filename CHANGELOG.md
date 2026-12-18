@@ -4,6 +4,10 @@ muutokset; tekniset päivitykset kuuluvat GitHub Releaseihin. Ylläpitovälivers
 riittää yksi rivi (esim. "- Ylläpitopäivityksiä 🛠️").
 -->
 
+## 2.2.1 (18.12.2026)
+
+- Joulukuussa oletusvuotena seuraava vuosi 📅
+
 ## 2.2.0 (27.11.2026)
 
 - Selkeämpi palaute tiedostoja lisättäessä: latausilmaisin sekä ilmoitus väärästä tiedostotyypistä tai jo lisätystä tiedostosta 🚦
